@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>XO AI</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #111;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-gap: 10px;
+  }
+  .cell {
+    width: 100px;
+    height: 100px;
+    background-color: #222;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 60px;
+    cursor: pointer;
+  }
+  .cell:hover {
+    background-color: #333;
+  }
+  h1 {
+    text-align: center;
+  }
+  .message {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 24px;
+  }
+  .reset-btn {
+    display: block;
+    margin: 20px auto;
+    padding: 10px 20px;
+    font-size: 18px;
+    cursor: pointer;
+    background-color: #444;
+    color: white;
+    border: none;
+  }
+  .reset-btn:hover {
+    background-color: #666;
+  }
+</style>
+</head>
+<body>
+<div>
+<h1>XO ضد الذكاء الاصطناعي</h1>
+<div class="board" id="board">
+  <div class="cell" data-index="0"></div>
+  <div class="cell" data-index="1"></div>
+  <div class="cell" data-index="2"></div>
+  <div class="cell" data-index="3"></div>
+  <div class="cell" data-index="4"></div>
+  <div class="cell" data-index="5"></div>
+  <div class="cell" data-index="6"></div>
+  <div class="cell" data-index="7"></div>
+  <div class="cell" data-index="8"></div>
+</div>
+<div class="message" id="message"></div>
+<button class="reset-btn" onclick="startGame()">إعادة اللعبة</button>
+</div>
+
+<script>
+let board = ["","","","","","","","",""];
+let human = "❌";
+let ai = "⭕";
+let gameOver = false;
+
+function startGame() {
+  board = ["","","","","","","","",""];
+  gameOver = false;
+  document.querySelectorAll(".cell").forEach(cell => cell.textContent = "");
+  document.getElementById("message").textContent = "";
+}
+
+function checkWinner(bd, player) {
+  const winCombos = [
+    [0,1,2],[3,4,5],[6,7,8], // صفوف
+    [0,3,6],[1,4,7],[2,5,8], // أعمدة
+    [0,4,8],[2,4,6]           // أقطار
+  ];
+  for(let combo of winCombos){
+    if(combo.every(i => bd[i]===player)) return true;
+  }
+  return false;
+}
+
+function emptyIndices(bd){
+  return bd.map((v,i) => v==="" ? i : null).filter(v => v!==null);
+}
+
+function minimax(newBoard, player){
+  let availSpots = emptyIndices(newBoard);
+  if(checkWinner(newBoard, human)) return {score:-10};
+  if(checkWinner(newBoard, ai)) return {score:10};
+  if(availSpots.length===0) return {score:0};
+
+  let moves = [];
+  for(let i=0;i<availSpots.length;i++){
+    let move = {};
+    move.index = availSpots[i];
+    newBoard[availSpots[i]] = player;
+    if(player === ai){
+      let result = minimax(newBoard, human);
+      move.score = result.score;
+    } else {
+      let result = minimax(newBoard, ai);
+      move.score = result.score;
+    }
+    newBoard[availSpots[i]] = "";
+    moves.push(move);
+  }
+
+  let bestMove;
+  if(player===ai){
+    let bestScore = -Infinity;
+    for(let i=0;i<moves.length;i++){
+      if(moves[i].score>bestScore){
+        bestScore = moves[i].score;
+        bestMove = moves[i];
+      }
+    }
+  } else {
+    let bestScore = Infinity;
+    for(let i=0;i<moves.length;i++){
+      if(moves[i].score<bestScore){
+        bestScore = moves[i].score;
+        bestMove = moves[i];
+      }
+    }
+  }
+  return bestMove;
+}
+
+function aiMove(){
+  let best = minimax(board, ai);
+  board[best.index] = ai;
+  document.querySelector(`.cell[data-index='${best.index}']`).textContent = ai;
+  if(checkWinner(board, ai)){
+    document.getElementById("message").textContent = "الخوارزمية فازت! 💻";
+    gameOver = true;
+  } else if(emptyIndices(board).length===0){
+    document.getElementById("message").textContent = "تعادل! 🤝";
+    gameOver = true;
+  }
+}
+
+document.querySelectorAll(".cell").forEach(cell=>{
+  cell.addEventListener("click", function(){
+    let index = this.getAttribute("data-index");
+    if(board[index]==="" && !gameOver){
+      board[index]=human;
+      this.textContent = human;
+      if(checkWinner(board,human)){
+        document.getElementById("message").textContent = "أنت فزت! 🎉";
+        gameOver = true;
+      } else if(emptyIndices(board).length===0){
+        document.getElementById("message").textContent = "تعادل! 🤝";
+        gameOver = true;
+      } else {
+        aiMove();
+      }
+    }
+  });
+});
+
+startGame();
+</script>
+</body>
+</html>
